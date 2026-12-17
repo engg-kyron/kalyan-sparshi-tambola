@@ -14,6 +14,7 @@ body{background:radial-gradient(ellipse at top right,#ffedd6,transparent 50%),va
 .bonus-word{font-size:11px;color:#714919;font-weight:700}@media print{#printArea{display:grid;width:210mm;height:297mm;grid-template-columns:105mm 105mm;grid-template-rows:148.5mm 148.5mm}.print-ticket{width:105mm;height:148.5mm;box-sizing:border-box;padding:4mm 5mm;border:.2mm dashed #aa9bb0;border-bottom:.2mm dashed #aa9bb0}.print-ticket:nth-child(4n){break-after:page}.print-ticket .ticket-brand{height:18mm;margin:0 0 1mm;padding:0 0 1mm;grid-template-columns:15mm minmax(0,1fr) 15mm;gap:2mm}.print-ticket .ticket-brand .brand-logo{width:14mm;height:14mm}.print-ticket .ticket-brand-title{font-size:11pt}.print-ticket .ticket-brand-sub{font-size:6pt}.print-ticket .ticket-head{height:5mm;margin:0 0 1mm}.print-ticket .ticket-head strong{font-size:8pt}.print-ticket .ticket-head span{font-size:7pt}.print-ticket .cell{height:20mm;min-height:20mm;font-size:7.5pt;padding:.6mm;line-height:1.2}.print-ticket p{display:none}}
 .print-ticket:nth-child(2n){break-after:auto;border-bottom:.2mm dashed #aa9bb0}.print-ticket:nth-child(4n){break-after:page}
 .host-draw-sticky{position:sticky;top:0;z-index:20;background:#fffaf2;padding:10px;border:1px solid #ead7b2;border-radius:10px;box-shadow:0 3px 12px #4d267718}.host-draw-sticky button{font-size:18px;min-height:52px}
+.host-tabs{position:sticky;top:0;z-index:30;background:#fcf7ef;padding:8px 0;margin:0 0 12px;display:flex;gap:6px}.host-tabs button{flex:1;min-height:44px}.host-tabs button[aria-selected=true]{background:#542878;color:white;border-color:#542878}.host-panel-hidden{display:none!important}
 </style>
 </head>
 <body>
@@ -36,6 +37,7 @@ body{background:radial-gradient(ellipse at top right,#ffedd6,transparent 50%),va
  </div>
  <details><summary>How captains connect</summary><ol><li>Open this Host HTML in Chrome, Edge or Safari and press Start live game.</li><li>Send Kalyan_Sparshi_Captain.html to all four captains.</li><li>Each captain enters only their fixed PIN: 1111 for Bus 1, 2222 for Bus 2, 3333 for Bus 3, or 4444 for Bus 4. The bus and ticket range are assigned automatically.</li><li>Keep this Host page open. Only one Host page can run this game at a time.</li></ol><p>The two HTML files are already paired. No room code is needed. All devices still need internet for live connections. For a local rehearsal, use Draw random question below.</p></details>
 </section>
+<nav id="hostTabs" class="tabs host-tabs" aria-label="Host sections"><button data-host-tab="question" aria-selected="true">પ્રશ્ન / Question</button><button data-host-tab="score">સ્કોર / Score</button><button data-host-tab="claims">દાવા / Claims</button><button data-host-tab="prizes">ઇનામ / Prizes</button><button data-host-tab="print">Tickets / Print</button></nav>
 <div id="hostTools">
 <span id="bankInfo" class="hidden"></span><span id="persistenceNote" class="hidden"></span><button id="exportBackup" class="hidden"></button><button id="restoreBackup" class="hidden"></button><input id="backupFile" class="hidden" type="file"><button id="importBank" class="hidden"></button><input id="bankFile" class="hidden" type="file"><button id="downloadBank" class="hidden"></button>
 <section class="card">
@@ -747,6 +749,7 @@ async function joinCaptain(){stopNetwork();remote=null;clearVerification();rende
 setInterval(()=>{if(role==='captain'&&hostConn?.open&&live){hostConn.send({type:'ping'});if(lastSeen&&Date.now()-lastSeen>20000){status('Host not responding / reconnect',true);live=false;render();}}},5000);
 setInterval(()=>{if(role==='host')broadcast();},10000);
 function captainResult(value){if(!live||!hostConn?.open)throw Error('Reconnect to the host first.');hostConn.send({type:'result',value,questionId:Game.current(remote)?.id,gameId:remote.id});}
+function setupHostTabs(){const tabs=[...document.querySelectorAll('[data-host-tab]')];const panels={question:[$('questionPanel')?.closest('section'),$('calledAnswersPanel')],score:[$('scoreboard')?.closest('section')],claims:[$('ticketNumber')?.closest('section'),$('claimsCard')],prizes:[$('prizes')?.closest('section')],print:[$('printTools')]};const select=key=>{tabs.forEach(t=>t.setAttribute('aria-selected',t.dataset.hostTab===key));Object.entries(panels).forEach(([name,els])=>els.forEach(el=>el?.classList.toggle('host-panel-hidden',name!==key)));};tabs.forEach(t=>t.onclick=()=>select(t.dataset.hostTab));select('question');}
 function bind(){
  $('answerSearch').oninput=renderCalledAnswers;$('clearAnswerSearch').onclick=()=>{$('answerSearch').value='';renderCalledAnswers();$('answerSearch').focus();};
  $('role').onchange=()=>{stopNetwork();role=$('role').value;remote=null;clearVerification();status(role==='host'?'Local host mode':'Disconnected');render();};
@@ -763,6 +766,6 @@ function bind(){
  $('resetGame').onclick=()=>run(()=>{if(!confirm('Clear all drawn questions, bus scores and prize claims? All 160 tickets and their FREE positions will stay exactly the same.'))return;Game.resetPlay(state);commit('Refreshed game; preserved all ticket layouts and assignments');message('Game refreshed. All tickets are unchanged. Ready for another dry run.');});
  $('printTickets').onclick=()=>run(()=>{const selection=$('printBus').value;const list=selection==='single'?state.tickets.filter(t=>t.number===Number($('ticketNumber').value)):state.tickets.filter(t=>selection==='0'||t.bus===Number(selection));if(!list.length)throw Error('Choose a valid ticket number.');$('printArea').innerHTML=list.map(t=>`<article class="print-ticket">${ticketHTML(state,t)}</article>`).join('');window.print();});
 }
- $('prizeChoice').innerHTML=Game.prizeKeys.map(k=>`<option value="${k}">${Game.label(k)} (${k==='FH'?25:(k[0]==='Q'||k[0]==='K'?0:10)} pts)</option>`).join('');load();bind();persist();render();
+ $('prizeChoice').innerHTML=Game.prizeKeys.map(k=>`<option value="${k}">${Game.label(k)} (${k==='FH'?25:(k[0]==='Q'||k[0]==='K'?0:10)} pts)</option>`).join('');load();bind();setupHostTabs();persist();render();
 </script>
 </body></html>
