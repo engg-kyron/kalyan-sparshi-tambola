@@ -122,7 +122,7 @@ const Game = (() => {
     if(prior)reason=`Ticket already won ${label(prior.prize)} and is ineligible for another prize.`;
     else if(missing.length)reason=`${missing.length} answer(s) have not been announced.`;
     else if(won&&won.completion!==completion)reason=`Prize was won on question ${won.completion}. This ticket completed on question ${completion}.`;
-    return {ok:!prior&&!missing.length&&(!won||won.completion===completion),reason,missing,completion,ticket,points:key==='FH'?25:10};
+    return {ok:!prior&&!missing.length&&(!won||won.completion===completion),reason,missing,completion,ticket,points:key==='FH'?25:(key[0]==='Q'||key[0]==='K'?0:10)};
   }
   function draw(s,random=Math.random){
     const r=current(s);
@@ -679,7 +679,7 @@ function validateSaved(s){
  if(JSON.stringify(s.tickets)!==JSON.stringify(expected))throw Error('Ticket layouts do not match this backup seed and bank.');
  if(s.draws.length!==s.rounds.length||new Set(s.draws).size!==s.draws.length||s.draws.some(id=>!s.bank.some(q=>q.Number===id)))throw Error('Invalid draw history.');
  let unreleased=false;s.rounds.forEach((r,i)=>{if(r.id!==s.draws[i]||r.results?.length!==4||r.results.some(x=>![null,'correct','pass'].includes(x))||typeof r.released!=='boolean'||unreleased)throw Error('Invalid round history.');if(r.released&&r.results.includes(null))throw Error('Invalid bus results.');if(!r.released)unreleased=true;});
- if(s.awards.some(a=>!Game.prizeKeys.includes(a.prize)||!Number.isInteger(a.ticket)||a.ticket<1||a.ticket>160||a.bus!==Math.ceil(a.ticket/40)||a.points!==(a.prize==='FH'?25:10)))throw Error('Invalid awards.');
+ if(s.awards.some(a=>!Game.prizeKeys.includes(a.prize)||!Number.isInteger(a.ticket)||a.ticket<1||a.ticket>160||a.bus!==Math.ceil(a.ticket/40)||a.points!==(a.prize==='FH'?25:(a.prize[0]==='Q'||a.prize[0]==='K'?0:10))))throw Error('Invalid awards.');
  if(new Set(s.awards.map(a=>a.ticket)).size!==s.awards.length)throw Error('A ticket appears in more than one award.');
  for(const key of Game.prizeKeys){const aa=s.awards.filter(a=>a.prize===key);if(new Set(aa.map(a=>a.completion)).size>1)throw Error('Invalid tied awards.');}
  for(const a of s.awards){const trial={...s,awards:[]};const v=Game.check(trial,a.ticket,a.prize);if(!v.ok||v.completion!==a.completion)throw Error('Award does not match the announced answers.');}
@@ -763,6 +763,6 @@ function bind(){
  $('resetGame').onclick=()=>run(()=>{if(!confirm('Clear all drawn questions, bus scores and prize claims? All 160 tickets and their FREE positions will stay exactly the same.'))return;Game.resetPlay(state);commit('Refreshed game; preserved all ticket layouts and assignments');message('Game refreshed. All tickets are unchanged. Ready for another dry run.');});
  $('printTickets').onclick=()=>run(()=>{const selection=$('printBus').value;const list=selection==='single'?state.tickets.filter(t=>t.number===Number($('ticketNumber').value)):state.tickets.filter(t=>selection==='0'||t.bus===Number(selection));if(!list.length)throw Error('Choose a valid ticket number.');$('printArea').innerHTML=list.map(t=>`<article class="print-ticket">${ticketHTML(state,t)}</article>`).join('');window.print();});
 }
-$('prizeChoice').innerHTML=Game.prizeKeys.map(k=>`<option value="${k}">${Game.label(k)} (${k==='FH'?25:10} pts)</option>`).join('');load();bind();persist();render();
+ $('prizeChoice').innerHTML=Game.prizeKeys.map(k=>`<option value="${k}">${Game.label(k)} (${k==='FH'?25:(k[0]==='Q'||k[0]==='K'?0:10)} pts)</option>`).join('');load();bind();persist();render();
 </script>
 </body></html>
