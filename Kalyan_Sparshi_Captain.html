@@ -25,7 +25,7 @@
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LIVE_HOST_ID='ks-bc448722-5956-45b5-8f80-e014d2cb59ef';
 const BUS_PINS={'1111':1,'2222':2,'3333':3,'4444':4};
-const prizeKeys=[...Array.from({length:5},(_,i)=>`R${i+1}`),...Array.from({length:5},(_,i)=>`C${i+1}`),'FH'];const prizeName=k=>k==='FH'?'Full house':`${k[0]==='R'?'Row':'Column'} ${k.slice(1)}`;
+const prizeKeys=[...Array.from({length:4},(_,i)=>`Q${i+1}`),...Array.from({length:4},(_,i)=>`K${i+1}`),...Array.from({length:5},(_,i)=>`R${i+1}`),...Array.from({length:5},(_,i)=>`C${i+1}`),'FH'];const prizeName=k=>k==='FH'?'Full house':k[0]==='Q'?`Quick 5 · Bus ${k.slice(1)}`:k[0]==='K'?`4 Corners · Bus ${k.slice(1)}`:`${k[0]==='R'?'Row':'Column'} ${k.slice(1)}`;
 let peer=null,conn=null,remote=null,bus=1,live=false,pendingResult=null,verification=null,verifyRequest=null,lastSeen=0,connectTimer=null,feedbackTimer=null,attempt=0,activeGame=null;
 function feedback(text){$('feedback').textContent=text;$('feedback').classList.remove('hidden');clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>$('feedback').classList.add('hidden'),5000);}
 function status(text,bad=false){$('connectionStatus').textContent=text;$('connectionStatus').className='status'+(bad?' error':'');}

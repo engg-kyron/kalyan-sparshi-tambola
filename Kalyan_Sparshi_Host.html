@@ -13,6 +13,7 @@ body{background:radial-gradient(ellipse at top right,#ffedd6,transparent 50%),va
 .called-answers{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.called-answers li{display:flex;gap:12px;align-items:center;padding:13px;border:1px solid var(--line);border-radius:11px;background:#faf7fd}.called-number{display:flex;align-items:center;justify-content:center;min-width:34px;height:34px;border-radius:50%;background:#eee1f8;color:#542878;font-weight:750}.called-answer{font-size:19px;overflow-wrap:anywhere}.answer-search{width:100%;max-width:600px}.history-actions{display:flex;gap:12px;align-items:center}.history-actions input{flex:1}.called-meta{font-size:12px;color:var(--muted)}@media(max-width:600px){.called-answers{grid-template-columns:1fr}.called-answer{font-size:18px}}
 .bonus-word{font-size:11px;color:#714919;font-weight:700}@media print{#printArea{display:grid;width:210mm;height:297mm;grid-template-columns:105mm 105mm;grid-template-rows:148.5mm 148.5mm}.print-ticket{width:105mm;height:148.5mm;box-sizing:border-box;padding:4mm 5mm;border:.2mm dashed #aa9bb0;border-bottom:.2mm dashed #aa9bb0}.print-ticket:nth-child(4n){break-after:page}.print-ticket .ticket-brand{height:18mm;margin:0 0 1mm;padding:0 0 1mm;grid-template-columns:15mm minmax(0,1fr) 15mm;gap:2mm}.print-ticket .ticket-brand .brand-logo{width:14mm;height:14mm}.print-ticket .ticket-brand-title{font-size:11pt}.print-ticket .ticket-brand-sub{font-size:6pt}.print-ticket .ticket-head{height:5mm;margin:0 0 1mm}.print-ticket .ticket-head strong{font-size:8pt}.print-ticket .ticket-head span{font-size:7pt}.print-ticket .cell{height:20mm;min-height:20mm;font-size:7.5pt;padding:.6mm;line-height:1.2}.print-ticket p{display:none}}
 .print-ticket:nth-child(2n){break-after:auto;border-bottom:.2mm dashed #aa9bb0}.print-ticket:nth-child(4n){break-after:page}
+.host-draw-sticky{position:sticky;top:0;z-index:20;background:#fffaf2;padding:10px;border:1px solid #ead7b2;border-radius:10px;box-shadow:0 3px 12px #4d267718}.host-draw-sticky button{font-size:18px;min-height:52px}
 </style>
 </head>
 <body>
@@ -50,7 +51,7 @@ body{background:radial-gradient(ellipse at top right,#ffedd6,transparent 50%),va
 <section class="card" id="claimsCard"><div class="bar"><h2>Claims</h2><span class="badge" id="claimCount"></span></div><div id="claimsList"></div></section>
 </div>
 <div>
-<section class="card"><h2>11 prize categories</h2><p class="muted">One winning ticket per category, plus ties completed on the same question. A ticket that wins any prize cannot win again. Each tied ticket earns points for its bus.</p><div class="prizes" id="prizes"></div></section>
+<section class="card"><h2>Prize categories</h2><p class="muted">Quick 5 and 4 Corners are one prize per bus. Rows, columns and Full House are shared across all buses. A ticket that wins any prize cannot win again.</p><div class="prizes" id="prizes"></div></section>
 <section class="card" id="printTools"><h2>Print numbered tickets</h2><p class="muted">Each ticket has one answer column from each range: 1–20, 21–40, 41–60, 61–80 and 81–100. There are 24 answers and one random FREE cell. The FREE cell is already marked.</p><div class="field"><label for="printBus">Print selection</label><select id="printBus"><option value="0">All 160 tickets</option><option value="1">Bus 1 / 1–40</option><option value="2">Bus 2 / 41–80</option><option value="3">Bus 3 / 81–120</option><option value="4">Bus 4 / 121–160</option><option value="single">Selected ticket only</option></select></div><button id="printTickets">Print / Save PDF</button><p class="muted" id="ticketEdition"></p></section>
 <section class="card"><details><summary>Game rules</summary><ol><li>Host draws one random question without repeats. All four captains see the same question.</li><li>Passengers discuss it. Each captain sees the correct answer immediately, uses it to check the bus response, and records Correct (+2) or Incorrect / not solved (0). Keep the answer private during discussion.</li><li>Once all four results are recorded, the host announces the answer. Everyone marks it if it is on their ticket, regardless of the bus quiz result.</li><li>Five row prizes, five column prizes and one full house prize are shared across all buses. Rows run top to bottom; columns run left to right.</li><li>A confirmed row or column adds 10 points to the ticket's bus; full house adds 25. Winning tickets are excluded from every later prize.</li><li>Multiple tickets completing the same prize on the same question are ties. Each earns the applicable bus points. For multiple tied tickets in one bus, points add for each ticket.</li><li>Submit all claims before the next draw. The host checks ticket numbers and confirms or rejects claims. A prize already awarded accepts only ties with the same completion question.</li></ol></details></section>
 </div></div>
@@ -71,8 +72,8 @@ body{background:radial-gradient(ellipse at top right,#ffedd6,transparent 50%),va
 <script>
 /* Pure rules shared by the standalone HTML and its checks. */
 const Game = (() => {
-  const prizeKeys = [...Array.from({length:5},(_,i)=>`R${i+1}`),...Array.from({length:5},(_,i)=>`C${i+1}`),'FH'];
-  const label = key => key==='FH'?'Full house':`${key[0]==='R'?'Row':'Column'} ${key.slice(1)}`;
+  const prizeKeys = [...Array.from({length:4},(_,i)=>`Q${i+1}`),...Array.from({length:4},(_,i)=>`K${i+1}`),...Array.from({length:5},(_,i)=>`R${i+1}`),...Array.from({length:5},(_,i)=>`C${i+1}`),'FH'];
+  const label = key => key==='FH'?'Full house':key[0]==='Q'?`Quick 5 · Bus ${key.slice(1)}`:key[0]==='K'?`4 Corners · Bus ${key.slice(1)}`:`${key[0]==='R'?'Row':'Column'} ${key.slice(1)}`;
   function rng(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
   function shuffle(xs,random){for(let i=xs.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[xs[i],xs[j]]=[xs[j],xs[i]];}return xs;}
   function validateBank(rows){
@@ -96,17 +97,25 @@ const Game = (() => {
   function create(bank,seed){bank=validateBank(bank);return {schema:1,id:`${seed.toString(36)}-${Date.now().toString(36)}`,seed,bank,tickets:tickets(bank,seed),draws:[],rounds:[],claims:[],awards:[],audit:[],revision:0};}
   function resetPlay(s){s.runId=`${s.id}-run-${s.revision+1}-${Date.now().toString(36)}`;s.draws=[];s.rounds=[];s.claims=[];s.awards=[];return s;}
   function current(s){return s.rounds.at(-1)||null;}
-  function positions(key){if(key==='FH')return Array.from({length:25},(_,i)=>i);if(!prizeKeys.includes(key))throw Error('Choose a valid prize.');const n=Number(key[1])-1;return Array.from({length:5},(_,i)=>key[0]==='R'?n*5+i:i*5+n);}
+  function positions(key){if(key==='FH'||key[0]==='Q')return Array.from({length:25},(_,i)=>i);if(key[0]==='K')return [0,4,20,24];if(!prizeKeys.includes(key))throw Error('Choose a valid prize.');const n=Number(key[1])-1;return Array.from({length:5},(_,i)=>key[0]==='R'?n*5+i:i*5+n);}
   function scores(s){return [1,2,3,4].map(bus=>s.rounds.reduce((t,r)=>t+(r.results[bus-1]==='correct'?2:0),0)+s.awards.filter(a=>a.bus===bus).reduce((t,a)=>t+a.points,0));}
   function check(s,number,key){
     const ticket=s.tickets.find(t=>t.number===Number(number));
     if(!ticket)return {ok:false,reason:'Ticket number must be from 1 to 160.',missing:[]};
     if(!prizeKeys.includes(key))return {ok:false,reason:'Choose a valid prize.',missing:[]};
     const idx=new Map(s.draws.map((id,i)=>[id,i+1]));
+    if((key[0]==='Q'||key[0]==='K')&&Number(key.slice(1))!==ticket.bus)return {ok:false,reason:`This prize is reserved for Bus ${ticket.bus}.`,missing:[]};
+    const allMarked=Array.from({length:25},(_,i)=>ticket.cells[i]).filter(x=>x!==null);
     const needed=positions(key).map(i=>ticket.cells[i]).filter(x=>x!==null);
+    if(key[0]==='Q')needed.splice(0,needed.length,...allMarked.slice(0,5));
     const released=s.rounds.filter(r=>r.released).length;
-    const missing=needed.filter(id=>!idx.has(id)||idx.get(id)>released);
-    const completion=missing.length?null:Math.max(0,...needed.map(id=>idx.get(id)));
+    let missing=needed.filter(id=>!idx.has(id)||idx.get(id)>released);
+    let completion=missing.length?null:Math.max(0,...needed.map(id=>idx.get(id)));
+    if(key[0]==='Q'){
+      const announced=allMarked.filter(id=>idx.has(id)&&idx.get(id)<=released).sort((a,b)=>idx.get(a)-idx.get(b));
+      missing=announced.length>=5?[]:allMarked.filter(id=>!announced.includes(id));
+      completion=announced.length>=5?idx.get(announced[4]):null;
+    }
     const prior=s.awards.find(a=>a.ticket===ticket.number);
     const won=s.awards.find(a=>a.prize===key);
     let reason='Valid claim. Host may confirm.';
