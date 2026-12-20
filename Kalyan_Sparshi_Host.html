@@ -20,6 +20,7 @@ body{background:radial-gradient(ellipse at top right,#ffedd6,transparent 50%),va
 .cell.free{position:relative}
 .cell.free .free-label{position:absolute;top:3px;right:4px;font-size:9px!important;line-height:1;font-weight:600;color:#806b3b}
 .cell.free .bonus-word{display:block;font-size:32px!important;line-height:1.1;font-weight:800;margin-top:3px;color:#4d2677}
+.cell.free{font-size:0!important}.cell.free::before{content:'Free';position:absolute;top:3px;right:4px;font-size:9px;line-height:1;font-weight:600;color:#806b3b}.cell.free .free-label{display:none}
 @media print{.print-ticket .cell.free .free-label{top:1mm;right:1.2mm;font-size:7pt!important}.print-ticket .cell.free .bonus-word{font-size:24pt!important;margin-top:2mm}}
 </style>
 </head>
@@ -773,6 +774,8 @@ function bind(){
  $('printTickets').onclick=()=>run(()=>{const selection=$('printBus').value;const list=selection==='single'?state.tickets.filter(t=>t.number===Number($('ticketNumber').value)):state.tickets.filter(t=>selection==='0'||t.bus===Number(selection));if(!list.length)throw Error('Choose a valid ticket number.');$('printArea').innerHTML=list.map(t=>`<article class="print-ticket">${ticketHTML(state,t)}</article>`).join('');window.print();});
 }
  ticketHTML=function(s,t,mark=false){const released=new Set(s.rounds.filter(r=>r.released).map(r=>r.id));return `<div class="ticket-brand"><img class="brand-logo" src="${LOGOS.sangh}" alt="સંઘનો લોગો"><div><div class="ticket-brand-title">કલ્યાણ સ્પર્શી જ્ઞાન તંબોલા</div><div class="ticket-brand-sub">જ્ઞાનનો આનંદ, યાત્રાનો ઉમંગ</div></div><img class="brand-logo" src="${LOGOS.ks}" alt="કલ્યાણ સ્પર્શી યાત્રાનો લોગો"></div><div class="ticket-head"><strong>ટિકિટ #${String(t.number).padStart(3,'0')}</strong><span>બસ ${t.bus}</span></div><div class="ticketgrid">${t.cells.map(id=>{const item=id===null?null:s.bank.find(q=>q.Number===id);const text=id===null?'<span class="free-label">Free</span><span class="bonus-word">'+esc(t.bonusWord||'')+'</span>':esc(item?.Answer||'');return '<div class="cell '+(id===null?'free':mark&&released.has(id)?'marked':'')+'">'+text+'</div>';}).join('')}</div>`;};
+ const cleanFreeCells=root=>root.querySelectorAll('.cell.free .bonus-word').forEach(el=>{el.textContent=el.textContent.replace(/^\[|\]$/g,'');});
+ new MutationObserver(()=>cleanFreeCells(document)).observe(document.body,{childList:true,subtree:true});
  $('prizeChoice').innerHTML=Game.prizeKeys.map(k=>`<option value="${k}">${Game.label(k)} (${k==='FH'?25:(k[0]==='Q'||k[0]==='K'?0:10)} pts)</option>`).join('');load();bind();setupHostTabs();persist();render();
 </script>
 </body></html>
