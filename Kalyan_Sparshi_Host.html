@@ -82,8 +82,8 @@ body{background:radial-gradient(ellipse at top right,#ffedd6,transparent 50%),va
 <script>
 /* Pure rules shared by the standalone HTML and its checks. */
 const Game = (() => {
-  const prizeKeys = [...Array.from({length:4},(_,i)=>`Q${i+1}`),...Array.from({length:4},(_,i)=>`K${i+1}`),...Array.from({length:5},(_,i)=>`R${i+1}`),...Array.from({length:5},(_,i)=>`C${i+1}`),'FH'];
-  const label = key => key==='FH'?'Full house':key[0]==='Q'?`Quick 5 · Bus ${key.slice(1)}`:key[0]==='K'?`4 Corners · Bus ${key.slice(1)}`:`${key[0]==='R'?'Row':'Column'} ${key.slice(1)}`;
+  const prizeKeys = [...Array.from({length:4},(_,i)=>`Q${i+1}`),...Array.from({length:4},(_,i)=>`K${i+1}`),...Array.from({length:5},(_,i)=>`R${i+1}`),...Array.from({length:5},(_,i)=>`C${i+1}`),'FH','FH2'];
+  const label = key => key==='FH'?'Full house':key==='FH2'?'Second Full house':key[0]==='Q'?`Quick 5 · Bus ${key.slice(1)}`:key[0]==='K'?`4 Corners · Bus ${key.slice(1)}`:`${key[0]==='R'?'Row':'Column'} ${key.slice(1)}`;
   function rng(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
   function shuffle(xs,random){for(let i=xs.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[xs[i],xs[j]]=[xs[j],xs[i]];}return xs;}
   function validateBank(rows){
@@ -113,6 +113,7 @@ const Game = (() => {
     const ticket=s.tickets.find(t=>t.number===Number(number));
     if(!ticket)return {ok:false,reason:'Ticket number must be from 1 to 160.',missing:[]};
     if(!prizeKeys.includes(key))return {ok:false,reason:'Choose a valid prize.',missing:[]};
+    if(key==='FH2'&&!s.awards.some(a=>a.prize==='FH'))return {ok:false,reason:'Second Full house opens only after the first Full house has been confirmed.',missing:[]};
     const idx=new Map(s.draws.map((id,i)=>[id,i+1]));
     if((key[0]==='Q'||key[0]==='K')&&Number(key.slice(1))!==ticket.bus)return {ok:false,reason:`This prize is reserved for Bus ${ticket.bus}.`,missing:[]};
     const allMarked=Array.from({length:25},(_,i)=>ticket.cells[i]).filter(x=>x!==null);
@@ -132,7 +133,7 @@ const Game = (() => {
     if(prior)reason=`Ticket already won ${label(prior.prize)} and is ineligible for another prize.`;
     else if(missing.length)reason=`${missing.length} answer(s) have not been announced.`;
     else if(won&&won.completion!==completion)reason=`Prize was won on question ${won.completion}. This ticket completed on question ${completion}.`;
-    return {ok:!prior&&!missing.length&&(!won||won.completion===completion),reason,missing,completion,ticket,points:key==='FH'?25:(key[0]==='Q'||key[0]==='K'?0:10)};
+    return {ok:!prior&&!missing.length&&(!won||won.completion===completion),reason,missing,completion,ticket,points:key==='FH'?25:key==='FH2'?15:(key[0]==='Q'||key[0]==='K'?0:10)};
   }
   function draw(s,random=Math.random){
     const r=current(s);
@@ -160,11 +161,12 @@ const Game = (() => {
   function decide(s,id,accept){const c=s.claims.find(c=>c.id===id);if(!c||c.status!=='pending')throw Error('Claim already reviewed.');const v=check(s,c.ticket,c.prize);if(accept&&!v.ok)throw Error(v.reason);c.status=accept?'confirmed':'rejected';c.reason=accept?'Confirmed by host':v.reason==='Valid claim. Host may confirm.'?'Declined by host':v.reason;
     if(accept)s.awards.push({ticket:c.ticket,bus:c.bus,prize:c.prize,completion:v.completion,confirmedAt:s.draws.length,points:v.points});return c;
   }
-  return {prizeKeys,label,validateBank,tickets,create,resetPlay,current,positions,scores,check,draw,result,release,claim,decide};
+  function fixedPositions(key){if(key==='FH'||key==='FH2'||key[0]==='Q')return Array.from({length:25},(_,i)=>i);if(key[0]==='K')return [0,4,20,24];if(!prizeKeys.includes(key))throw Error('Choose a valid prize.');const n=Number(key[1])-1;return Array.from({length:5},(_,i)=>key[0]==='R'?n*5+i:i*5+n);}
+  return {prizeKeys,label,validateBank,tickets,create,resetPlay,current,positions:fixedPositions,scores,check,draw,result,release,claim,decide};
 })();
 if(typeof module!=='undefined')module.exports=Game;
 
-const DEMO_BANK=[
+  const DEMO_BANK=[
   {
     "Number": 1,
     "Question": "અયોધ્યા કઈ બે નદીઓના કિનારે વસેલુ છે?",
@@ -6324,7 +6326,7 @@ function validateSaved(s){
  if(JSON.stringify(s.tickets)!==JSON.stringify(expected))throw Error('Ticket layouts do not match this backup seed and bank.');
  if(s.draws.length!==s.rounds.length||new Set(s.draws).size!==s.draws.length||s.draws.some(id=>!s.bank.some(q=>q.Number===id)))throw Error('Invalid draw history.');
  let unreleased=false;s.rounds.forEach((r,i)=>{if(r.id!==s.draws[i]||r.results?.length!==4||r.results.some(x=>![null,'correct','pass'].includes(x))||typeof r.released!=='boolean'||unreleased)throw Error('Invalid round history.');if(r.released&&r.results.includes(null))throw Error('Invalid bus results.');if(!r.released)unreleased=true;});
- if(s.awards.some(a=>!Game.prizeKeys.includes(a.prize)||!Number.isInteger(a.ticket)||a.ticket<1||a.ticket>160||a.bus!==Math.ceil(a.ticket/40)||a.points!==(a.prize==='FH'?25:(a.prize[0]==='Q'||a.prize[0]==='K'?0:10))))throw Error('Invalid awards.');
+ if(s.awards.some(a=>!Game.prizeKeys.includes(a.prize)||!Number.isInteger(a.ticket)||a.ticket<1||a.ticket>160||a.bus!==Math.ceil(a.ticket/40)||a.points!==(a.prize==='FH'?25:a.prize==='FH2'?15:(a.prize[0]==='Q'||a.prize[0]==='K'?0:10))))throw Error('Invalid awards.');
  if(new Set(s.awards.map(a=>a.ticket)).size!==s.awards.length)throw Error('A ticket appears in more than one award.');
  for(const key of Game.prizeKeys){const aa=s.awards.filter(a=>a.prize===key);if(new Set(aa.map(a=>a.completion)).size>1)throw Error('Invalid tied awards.');}
  for(const a of s.awards){const trial={...s,awards:[]};const v=Game.check(trial,a.ticket,a.prize);if(!v.ok||v.completion!==a.completion)throw Error('Award does not match the announced answers.');}
@@ -6411,6 +6413,6 @@ function bind(){
 }
  ticketHTML=function(s,t,mark=false){const released=new Set(s.rounds.filter(r=>r.released).map(r=>r.id));return `<div class="ticket-brand"><img class="brand-logo" src="${LOGOS.sangh}" alt="સંઘનો લોગો"><div><div class="ticket-brand-title">કલ્યાણ સ્પર્શી જ્ઞાન તંબોલા</div><div class="ticket-brand-sub">જ્ઞાનનો આનંદ, યાત્રાનો ઉમંગ</div></div><img class="brand-logo" src="${LOGOS.ks}" alt="કલ્યાણ સ્પર્શી યાત્રાનો લોગો"></div><div class="ticket-head"><strong>ટિકિટ #${String(t.number).padStart(3,'0')}</strong><span>બસ ${t.bus}</span></div><div class="ticketgrid">${t.cells.map(id=>{const item=id===null?null:s.bank.find(q=>q.Number===id);const text=id===null?'<span class="free-label">Free</span><span class="bonus-word">'+esc(t.bonusWord||'')+'</span>':esc(item?.Answer||'');return '<div class="cell '+(id===null?'free':mark&&released.has(id)?'marked':'')+'">'+text+'</div>';}).join('')}</div>`;};
  $('visibleExportBackup').onclick=()=>$('exportBackup').click();$('visibleRestoreBackup').onclick=()=>$('backupFile').click();$('visibleBackupFile').onchange=e=>{const f=e.target.files[0];if(f){const transfer=new DataTransfer();transfer.items.add(f);$('backupFile').files=transfer.files;$('backupFile').dispatchEvent(new Event('change'));}e.target.value='';};
- $('prizeChoice').innerHTML=Game.prizeKeys.map(k=>`<option value="${k}">${Game.label(k)} (${k==='FH'?25:(k[0]==='Q'||k[0]==='K'?0:10)} pts)</option>`).join('');load();bind();setupHostTabs();persist();render();
+ $('prizeChoice').innerHTML=Game.prizeKeys.map(k=>`<option value="${k}">${Game.label(k)} (${k==='FH'?25:k==='FH2'?15:(k[0]==='Q'||k[0]==='K'?0:10)} pts)</option>`).join('');load();bind();setupHostTabs();persist();render();
 </script>
 </body></html>

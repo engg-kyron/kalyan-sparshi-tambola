@@ -73,7 +73,7 @@ body{background:radial-gradient(ellipse at top right,#ffedd6,transparent 50%),va
 </script>
 <script>
 /*__CORE__*/
-const DEMO_BANK=/*__BANK__*/;
+  const DEMO_BANK=/*__BANK__*/;
 const LOCKED_TICKET_EDITION=/*__LOCKED__*/;
 const LOGOS={sangh:'__SANGH_LOGO__',ks:'__KS_LOGO__'};
 const BONUS_STAVANS=[
@@ -97,7 +97,7 @@ function validateSaved(s){
  if(JSON.stringify(s.tickets)!==JSON.stringify(expected))throw Error('Ticket layouts do not match this backup seed and bank.');
  if(s.draws.length!==s.rounds.length||new Set(s.draws).size!==s.draws.length||s.draws.some(id=>!s.bank.some(q=>q.Number===id)))throw Error('Invalid draw history.');
  let unreleased=false;s.rounds.forEach((r,i)=>{if(r.id!==s.draws[i]||r.results?.length!==4||r.results.some(x=>![null,'correct','pass'].includes(x))||typeof r.released!=='boolean'||unreleased)throw Error('Invalid round history.');if(r.released&&r.results.includes(null))throw Error('Invalid bus results.');if(!r.released)unreleased=true;});
- if(s.awards.some(a=>!Game.prizeKeys.includes(a.prize)||!Number.isInteger(a.ticket)||a.ticket<1||a.ticket>160||a.bus!==Math.ceil(a.ticket/40)||a.points!==(a.prize==='FH'?25:(a.prize[0]==='Q'||a.prize[0]==='K'?0:10))))throw Error('Invalid awards.');
+ if(s.awards.some(a=>!Game.prizeKeys.includes(a.prize)||!Number.isInteger(a.ticket)||a.ticket<1||a.ticket>160||a.bus!==Math.ceil(a.ticket/40)||a.points!==(a.prize==='FH'?25:a.prize==='FH2'?15:(a.prize[0]==='Q'||a.prize[0]==='K'?0:10))))throw Error('Invalid awards.');
  if(new Set(s.awards.map(a=>a.ticket)).size!==s.awards.length)throw Error('A ticket appears in more than one award.');
  for(const key of Game.prizeKeys){const aa=s.awards.filter(a=>a.prize===key);if(new Set(aa.map(a=>a.completion)).size>1)throw Error('Invalid tied awards.');}
  for(const a of s.awards){const trial={...s,awards:[]};const v=Game.check(trial,a.ticket,a.prize);if(!v.ok||v.completion!==a.completion)throw Error('Award does not match the announced answers.');}
@@ -184,6 +184,6 @@ function bind(){
 }
  ticketHTML=function(s,t,mark=false){const released=new Set(s.rounds.filter(r=>r.released).map(r=>r.id));return `<div class="ticket-brand"><img class="brand-logo" src="${LOGOS.sangh}" alt="સંઘનો લોગો"><div><div class="ticket-brand-title">કલ્યાણ સ્પર્શી જ્ઞાન તંબોલા</div><div class="ticket-brand-sub">જ્ઞાનનો આનંદ, યાત્રાનો ઉમંગ</div></div><img class="brand-logo" src="${LOGOS.ks}" alt="કલ્યાણ સ્પર્શી યાત્રાનો લોગો"></div><div class="ticket-head"><strong>ટિકિટ #${String(t.number).padStart(3,'0')}</strong><span>બસ ${t.bus}</span></div><div class="ticketgrid">${t.cells.map(id=>{const item=id===null?null:s.bank.find(q=>q.Number===id);const text=id===null?'<span class="free-label">Free</span><span class="bonus-word">'+esc(t.bonusWord||'')+'</span>':esc(item?.Answer||'');return '<div class="cell '+(id===null?'free':mark&&released.has(id)?'marked':'')+'">'+text+'</div>';}).join('')}</div>`;};
  $('visibleExportBackup').onclick=()=>$('exportBackup').click();$('visibleRestoreBackup').onclick=()=>$('backupFile').click();$('visibleBackupFile').onchange=e=>{const f=e.target.files[0];if(f){const transfer=new DataTransfer();transfer.items.add(f);$('backupFile').files=transfer.files;$('backupFile').dispatchEvent(new Event('change'));}e.target.value='';};
- $('prizeChoice').innerHTML=Game.prizeKeys.map(k=>`<option value="${k}">${Game.label(k)} (${k==='FH'?25:(k[0]==='Q'||k[0]==='K'?0:10)} pts)</option>`).join('');load();bind();setupHostTabs();persist();render();
+ $('prizeChoice').innerHTML=Game.prizeKeys.map(k=>`<option value="${k}">${Game.label(k)} (${k==='FH'?25:k==='FH2'?15:(k[0]==='Q'||k[0]==='K'?0:10)} pts)</option>`).join('');load();bind();setupHostTabs();persist();render();
 </script>
 </body></html>
